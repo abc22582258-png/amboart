@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>收款資訊</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+:root{--bg:#f4ebe1;--card:rgba(255,253,249,.5);--text:#5c4638;--sub:#9b8574;--line:#eadfd1;--accent:#a8805d;--accent2:#dcc0a3;--onaccent:#5c4638;--toast:#5c4638;--toasttext:#fff8ef;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#3a2f28;--card:rgba(70,58,50,.5);--text:#f3e6d8;--sub:#c9b3a0;--line:#5a4a3f;--accent:#dcbc9b;--accent2:#c9a27e;--onaccent:#3a2f28;--toast:#f3e6d8;--toasttext:#3a2f28;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(var(--line) 2px,transparent 2px) 0 0/26px 26px var(--bg);color:var(--text);font-family:"Huninn",-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5;font-size:14px}
+main{max-width:480px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:22px;margin:8px 0 4px;text-align:center;color:var(--accent)}
+.tip{text-align:center;color:var(--sub);font-size:13px;margin:0 0 20px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:20px;margin-bottom:16px;box-shadow:0 8px 20px rgba(120,90,60,.10)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.name{font-weight:700;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gray)}
+.dot.green{background:var(--green);box-shadow:0 0 0 4px rgba(34,181,115,.2)}
+.dot.yellow{background:var(--yellow)}.dot.red{background:var(--red)}
+.meta{font-size:12px;color:var(--sub);margin:6px 0 10px}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;margin-right:6px;background:var(--line);color:var(--sub)}
+.tag.ok{background:var(--green);color:#fff}
+.acct{font-size:20px;font-weight:700;letter-spacing:1px;word-break:break-all;font-variant-numeric:tabular-nums;margin:4px 0 12px}
+.row{display:flex;gap:8px}
+button,.btn{flex:1;min-height:46px;border-radius:999px;border:0;font-size:15px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--onaccent);box-shadow:0 4px 10px rgba(120,90,60,.18)}
+.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:18px}
+.board{background:var(--card);border:2px dotted var(--accent2);border-radius:28px;padding:18px 20px;margin-bottom:16px}
+.board h2{font-size:15px;margin:0 0 6px}
+.board p{margin:4px 0;font-size:14px;white-space:pre-wrap}
+.board .date{font-size:11.5px;color:var(--sub);margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(32px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--toast);color:var(--toasttext);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p class="tip" id="tip"></p>
+<div id="list"></div>
+<p class="note" id="note"></p>
+</main>
+<div id="toast" role="status"></div>
+<script>
+/* ============ 要修改內容，只改這一區就好（引號內的文字） ============ */
+var CONFIG = {
+  標題: "🐻AMBO 收款資訊",
+  提示: "點擊「複製帳號」即可複製♡",
+  頁尾: "預約須知請詳閱官方LINE♡",
+
+  // 小布告欄：想隱藏就把「顯示」改成 false；每一行文字用逗號隔開，可以自由增減
+  布告欄: {
+    顯示: true,
+    標題: "🍪",
+    內容: [
+      "預約採預付定金制度，請於三日內完成匯款",
+      "定金將於預約當天折抵消費。",
+      "💌匯款後請回傳帳號末五碼，",
+      "收到✅完成預約通知 即保留該時段，",
+      "萬分感謝🥨"
+    ],
+    日期: ""   // 不想顯示日期就留空 ""
+  },
+
+  管道: [
+    {
+      名稱: "街口帳戶(網銀可轉)",
+      銀行代碼: "代碼396",
+      帳號: "901815626",
+      連結文字: "開啟街口 App",
+      連結: "https://service.jkopay.com/r/transfer?j=Transfer:901815626"
+    },
+    {
+      名稱: "LINE Bank",
+      銀行代碼: "代碼824",
+      帳號: "111003168698",
+      連結文字: "",
+      連結: ""   // 有街口轉帳連結再貼這裡；沒有就留空
+    }
+  ],
+
+  LINE: {
+    顯示: false,
+    名稱: "LINE 加好友",
+    連結: "https://line.me/ti/p/你的LINE_ID"   // 換成你的加好友連結
+  }
+};
+/* ============ 以下是程式，不用動 ============ */
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function toast(msg){
+  var t=document.getElementById("toast");t.textContent=msg;t.className="show";
+  clearTimeout(toast.t);toast.t=setTimeout(function(){t.className=""},1800);
+}
+function copyText(text){
+  if(navigator.clipboard&&window.isSecureContext){
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise(function(ok,fail){
+    var a=document.createElement("textarea");a.value=text;a.style.position="fixed";a.style.opacity="0";
+    document.body.appendChild(a);a.select();
+    try{document.execCommand("copy")?ok():fail()}catch(e){fail(e)}
+    document.body.removeChild(a);
+  });
+}
+document.getElementById("title").textContent=CONFIG.標題;
+document.getElementById("tip").textContent=CONFIG.提示;
+document.getElementById("note").textContent=CONFIG.頁尾;
+document.title=CONFIG.標題.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/,"");
+var html="";
+var B=CONFIG.布告欄;
+if(B&&B.顯示){
+  html+='<section class="board"><h2>'+esc(B.標題)+'</h2>'+B.內容.map(function(t){return '<p>'+esc(t)+'</p>'}).join("")
+  +(B.日期?'<div class="date">'+esc(B.日期)+'</div>':"")+'</section>';
+}
+CONFIG.管道.forEach(function(c,i){
+  var code=c.銀行代碼?"（"+esc(c.銀行代碼)+"）":"";
+  html+='<section class="card"><div class="head"><div class="name">'+esc(c.名稱)+code+'</div>'
+  +'</div>'
+  +'<div class="acct">'+esc(c.帳號)+'</div><div class="row">'
+  +'<button class="primary" data-i="'+i+'">複製帳號</button>'
+  +(c.連結?'<a class="btn ghost" href="'+esc(c.連結)+'" target="_blank" rel="noopener">'+esc(c.連結文字||"開啟")+'</a>':"")
+  +'</div></section>';
+});
+if(CONFIG.LINE.顯示){
+  html+='<section class="card"><div class="name">'+esc(CONFIG.LINE.名稱)+'</div><div class="meta">點擊後跳轉到 LINE 加好友</div>'
+  +'<div class="row"><a class="btn primary" href="'+esc(CONFIG.LINE.連結)+'" target="_blank" rel="noopener">加好友</a></div></section>';
+}
+document.getElementById("list").innerHTML=html;
+document.getElementById("list").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-i]");if(!b)return;
+  var acct=CONFIG.管道[b.dataset.i].帳號;
+  copyText(acct).then(function(){toast("✓ 已複製帳號")},function(){toast("複製失敗，請長按帳號手動複製")});
+});
+</script>
+</body>
+</html>
